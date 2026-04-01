@@ -1,0 +1,485 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>个人工具箱</title>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        :root {
+            --bg-gradient-start: #0a0a1a;
+            --bg-gradient-end: #000000;
+            --glass-bg: rgba(255, 255, 255, 0.05);
+            --glass-border: rgba(255, 255, 255, 0.1);
+            --glass-shadow: rgba(0, 0, 0, 0.3);
+            --text-primary: #ffffff;
+            --text-secondary: rgba(255, 255, 255, 0.7);
+            --accent-color: #4f8cff;
+            --accent-glow: rgba(79, 140, 255, 0.3);
+        }
+
+        body {
+            font-family: 'Inter', 'Segoe UI', -apple-system, BlinkMacSystemFont, sans-serif;
+            background: linear-gradient(135deg, var(--bg-gradient-start) 0%, var(--bg-gradient-end) 100%);
+            min-height: 100vh;
+            color: var(--text-primary);
+            overflow-x: hidden;
+        }
+
+        #particle-canvas {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            z-index: 0;
+            pointer-events: none;
+        }
+
+        .container {
+            position: relative;
+            z-index: 1;
+            max-width: 1400px;
+            margin: 0 auto;
+            padding: 60px 20px;
+        }
+
+        header {
+            text-align: center;
+            margin-bottom: 60px;
+        }
+
+        header h1 {
+            font-size: clamp(2rem, 5vw, 3.5rem);
+            font-weight: 700;
+            letter-spacing: -0.02em;
+            margin-bottom: 16px;
+            background: linear-gradient(135deg, #ffffff 0%, #a0c4ff 100%);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            background-clip: text;
+        }
+
+        header p {
+            font-size: 1.1rem;
+            color: var(--text-secondary);
+            max-width: 500px;
+            margin: 0 auto;
+        }
+
+        .tools-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+            gap: 24px;
+            padding: 20px;
+        }
+
+        .tool-card {
+            background: var(--glass-bg);
+            backdrop-filter: blur(20px);
+            -webkit-backdrop-filter: blur(20px);
+            border: 1px solid var(--glass-border);
+            border-radius: 20px;
+            padding: 32px;
+            transition: all 0.4s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+            cursor: pointer;
+            position: relative;
+            overflow: hidden;
+        }
+
+        .tool-card::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            background: linear-gradient(135deg, rgba(255,255,255,0.1) 0%, transparent 50%);
+            opacity: 0;
+            transition: opacity 0.4s ease;
+            pointer-events: none;
+        }
+
+        .tool-card:hover {
+            transform: translateY(-8px) scale(1.02);
+            border-color: rgba(79, 140, 255, 0.3);
+            box-shadow:
+                0 20px 40px rgba(0, 0, 0, 0.4),
+                0 0 40px var(--accent-glow),
+                inset 0 1px 0 rgba(255, 255, 255, 0.1);
+        }
+
+        .tool-card:hover::before {
+            opacity: 1;
+        }
+
+        .tool-card:hover .tool-icon {
+            transform: scale(1.1);
+            color: var(--accent-color);
+        }
+
+        .tool-icon {
+            width: 56px;
+            height: 56px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 1.75rem;
+            margin-bottom: 20px;
+            background: rgba(79, 140, 255, 0.1);
+            border-radius: 16px;
+            transition: all 0.4s ease;
+            color: var(--text-primary);
+        }
+
+        .tool-card h3 {
+            font-size: 1.25rem;
+            font-weight: 600;
+            margin-bottom: 12px;
+            letter-spacing: -0.01em;
+        }
+
+        .tool-card p {
+            font-size: 0.95rem;
+            color: var(--text-secondary);
+            line-height: 1.6;
+        }
+
+        .tool-tag {
+            display: inline-block;
+            margin-top: 16px;
+            padding: 6px 12px;
+            font-size: 0.75rem;
+            background: rgba(79, 140, 255, 0.15);
+            border-radius: 20px;
+            color: var(--accent-color);
+            font-weight: 500;
+        }
+
+        /* 响应式调整 */
+        @media (max-width: 768px) {
+            .container {
+                padding: 40px 16px;
+            }
+
+            header {
+                margin-bottom: 40px;
+            }
+
+            .tools-grid {
+                gap: 16px;
+                padding: 10px;
+            }
+
+            .tool-card {
+                padding: 24px;
+            }
+        }
+
+        @media (max-width: 480px) {
+            .tools-grid {
+                grid-template-columns: 1fr;
+            }
+        }
+
+        /* 滚动条样式 */
+        ::-webkit-scrollbar {
+            width: 8px;
+        }
+
+        ::-webkit-scrollbar-track {
+            background: rgba(255, 255, 255, 0.05);
+        }
+
+        ::-webkit-scrollbar-thumb {
+            background: rgba(255, 255, 255, 0.2);
+            border-radius: 4px;
+        }
+
+        ::-webkit-scrollbar-thumb:hover {
+            background: rgba(255, 255, 255, 0.3);
+        }
+    </style>
+</head>
+<body>
+    <canvas id="particle-canvas"></canvas>
+
+    <div class="container">
+        <header>
+            <h1>个人工具箱</h1>
+            <p>精选实用工具集合，提升你的工作效率</p>
+        </header>
+
+        <div class="tools-grid">
+            <div class="tool-card">
+                <div class="tool-icon">
+                    <i class="fas fa-calculator"></i>
+                </div>
+                <h3>计算器</h3>
+                <p>功能强大的科学计算器，支持复杂数学表达式和单位转换。</p>
+                <span class="tool-tag">数学工具</span>
+            </div>
+
+            <div class="tool-card">
+                <div class="tool-icon">
+                    <i class="fas fa-palette"></i>
+                </div>
+                <h3>取色器</h3>
+                <p>精准的颜色选取工具，支持 HEX、RGB、HSL 多种格式转换。</p>
+                <span class="tool-tag">设计工具</span>
+            </div>
+
+            <div class="tool-card">
+                <div class="tool-icon">
+                    <i class="fas fa-code"></i>
+                </div>
+                <h3>代码格式化</h3>
+                <p>一键美化 HTML、CSS、JavaScript 代码，支持多种风格配置。</p>
+                <span class="tool-tag">开发工具</span>
+            </div>
+
+            <div class="tool-card">
+                <div class="tool-icon">
+                    <i class="fas fa-lock"></i>
+                </div>
+                <h3>密码生成器</h3>
+                <p>生成高强度随机密码，自定义长度和字符类型组合。</p>
+                <span class="tool-tag">安全工具</span>
+            </div>
+
+            <div class="tool-card">
+                <div class="tool-icon">
+                    <i class="fas fa-file-alt"></i>
+                </div>
+                <h3>Markdown 编辑器</h3>
+                <p>实时预览的 Markdown 编辑器，支持导出 PDF 和 HTML。</p>
+                <span class="tool-tag">写作工具</span>
+            </div>
+
+            <div class="tool-card">
+                <div class="tool-icon">
+                    <i class="fas fa-image"></i>
+                </div>
+                <h3>图片压缩</h3>
+                <p>高效压缩图片文件，在保持质量的同时减小体积。</p>
+                <span class="tool-tag">媒体工具</span>
+            </div>
+
+            <div class="tool-card">
+                <div class="tool-icon">
+                    <i class="fas fa-clock"></i>
+                </div>
+                <h3>时间戳转换</h3>
+                <p>Unix 时间戳与日期时间格式互转，支持多时区显示。</p>
+                <span class="tool-tag">时间工具</span>
+            </div>
+
+            <div class="tool-card">
+                <div class="tool-icon">
+                    <i class="fas fa-qrcode"></i>
+                </div>
+                <h3>二维码生成器</h3>
+                <p>快速生成自定义二维码，支持 Logo 嵌入和颜色定制。</p>
+                <span class="tool-tag">实用工具</span>
+            </div>
+
+            <div class="tool-card">
+                <div class="tool-icon">
+                    <i class="fas fa-exchange-alt"></i>
+                </div>
+                <h3>JSON 格式化</h3>
+                <p>JSON 数据美化、压缩、校验，支持语法高亮显示。</p>
+                <span class="tool-tag">开发工具</span>
+            </div>
+
+            <div class="tool-card">
+                <div class="tool-icon">
+                    <i class="fas fa-globe"></i>
+                </div>
+                <h3>编码转换</h3>
+                <p>Base64、URL、Unicode 等多种编码格式在线转换。</p>
+                <span class="tool-tag">开发工具</span>
+            </div>
+
+            <div class="tool-card">
+                <div class="tool-icon">
+                    <i class="fas fa-font"></i>
+                </div>
+                <h3>字体预览</h3>
+                <p>预览和对比不同字体效果，支持 Google Fonts 集成。</p>
+                <span class="tool-tag">设计工具</span>
+            </div>
+
+            <div class="tool-card">
+                <div class="tool-icon">
+                    <i class="fas fa-random"></i>
+                </div>
+                <h3>随机数生成</h3>
+                <p>生成随机数字、字符串或从列表中随机抽取元素。</p>
+                <span class="tool-tag">实用工具</span>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // 粒子系统
+        class ParticleSystem {
+            constructor(canvas) {
+                this.canvas = canvas;
+                this.ctx = canvas.getContext('2d');
+                this.particles = [];
+                this.mouse = { x: null, y: null, radius: 150 };
+                this.particleCount = 80;
+                this.connectionDistance = 150;
+                this.mouseInfluence = 100;
+
+                this.init();
+                this.bindEvents();
+                this.animate();
+            }
+
+            init() {
+                this.resize();
+                this.createParticles();
+            }
+
+            resize() {
+                this.canvas.width = window.innerWidth;
+                this.canvas.height = window.innerHeight;
+            }
+
+            createParticles() {
+                this.particles = [];
+                for (let i = 0; i < this.particleCount; i++) {
+                    this.particles.push({
+                        x: Math.random() * this.canvas.width,
+                        y: Math.random() * this.canvas.height,
+                        vx: (Math.random() - 0.5) * 0.5,
+                        vy: (Math.random() - 0.5) * 0.5,
+                        radius: Math.random() * 2 + 1,
+                        baseX: null,
+                        baseY: null
+                    });
+                }
+            }
+
+            bindEvents() {
+                window.addEventListener('resize', () => {
+                    this.resize();
+                    this.createParticles();
+                });
+
+                window.addEventListener('mousemove', (e) => {
+                    this.mouse.x = e.clientX;
+                    this.mouse.y = e.clientY;
+                });
+
+                window.addEventListener('mouseout', () => {
+                    this.mouse.x = null;
+                    this.mouse.y = null;
+                });
+            }
+
+            updateParticles() {
+                for (let particle of this.particles) {
+                    // 基础移动
+                    particle.x += particle.vx;
+                    particle.y += particle.vy;
+
+                    // 边界检测
+                    if (particle.x < 0 || particle.x > this.canvas.width) particle.vx *= -1;
+                    if (particle.y < 0 || particle.y > this.canvas.height) particle.vy *= -1;
+
+                    // 鼠标交互
+                    if (this.mouse.x !== null && this.mouse.y !== null) {
+                        const dx = this.mouse.x - particle.x;
+                        const dy = this.mouse.y - particle.y;
+                        const distance = Math.sqrt(dx * dx + dy * dy);
+
+                        if (distance < this.mouseInfluence) {
+                            const force = (this.mouseInfluence - distance) / this.mouseInfluence;
+                            const angle = Math.atan2(dy, dx);
+                            // 排斥效果
+                            particle.x -= Math.cos(angle) * force * 2;
+                            particle.y -= Math.sin(angle) * force * 2;
+                        }
+                    }
+                }
+            }
+
+            drawParticles() {
+                for (let particle of this.particles) {
+                    this.ctx.beginPath();
+                    this.ctx.arc(particle.x, particle.y, particle.radius, 0, Math.PI * 2);
+                    this.ctx.fillStyle = 'rgba(79, 140, 255, 0.6)';
+                    this.ctx.fill();
+                }
+            }
+
+            drawConnections() {
+                for (let i = 0; i < this.particles.length; i++) {
+                    for (let j = i + 1; j < this.particles.length; j++) {
+                        const dx = this.particles[i].x - this.particles[j].x;
+                        const dy = this.particles[i].y - this.particles[j].y;
+                        const distance = Math.sqrt(dx * dx + dy * dy);
+
+                        if (distance < this.connectionDistance) {
+                            let opacity = (1 - distance / this.connectionDistance) * 0.3;
+
+                            // 鼠标附近连接线变亮
+                            if (this.mouse.x !== null && this.mouse.y !== null) {
+                                const midX = (this.particles[i].x + this.particles[j].x) / 2;
+                                const midY = (this.particles[i].y + this.particles[j].y) / 2;
+                                const mouseDistance = Math.sqrt(
+                                    (midX - this.mouse.x) ** 2 + (midY - this.mouse.y) ** 2
+                                );
+
+                                if (mouseDistance < this.mouse.radius) {
+                                    opacity += (1 - mouseDistance / this.mouse.radius) * 0.4;
+                                }
+                            }
+
+                            this.ctx.beginPath();
+                            this.ctx.moveTo(this.particles[i].x, this.particles[i].y);
+                            this.ctx.lineTo(this.particles[j].x, this.particles[j].y);
+                            this.ctx.strokeStyle = `rgba(79, 140, 255, ${opacity})`;
+                            this.ctx.lineWidth = 1;
+                            this.ctx.stroke();
+                        }
+                    }
+                }
+            }
+
+            animate() {
+                this.ctx.clearRect(0, 0, this.canvas.width, this.canvas.height);
+                this.updateParticles();
+                this.drawConnections();
+                this.drawParticles();
+                requestAnimationFrame(() => this.animate());
+            }
+        }
+
+        // 初始化粒子系统
+        document.addEventListener('DOMContentLoaded', () => {
+            const canvas = document.getElementById('particle-canvas');
+            new ParticleSystem(canvas);
+
+            // 卡片点击效果
+            document.querySelectorAll('.tool-card').forEach(card => {
+                card.addEventListener('click', function() {
+                    this.style.transform = 'translateY(-8px) scale(0.98)';
+                    setTimeout(() => {
+                        this.style.transform = '';
+                    }, 150);
+                });
+            });
+        });
+    </script>
+</body>
+</html>
